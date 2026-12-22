@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ChangeEvent, CSSProperties, ReactNode } from "react";
 
 export function Section({
@@ -55,6 +56,7 @@ export function Slider({
   onReset?: () => void;
   unit?: string;
 }) {
+  const id = useId();
   return (
     <div style={{ marginBottom: "0.85rem" }}>
       <div
@@ -66,6 +68,7 @@ export function Slider({
         }}
       >
         <label
+          htmlFor={id}
           style={{
             fontSize: "0.78rem",
             fontWeight: 600,
@@ -94,14 +97,17 @@ export function Slider({
               type="button"
               onClick={onReset}
               title="Reset"
+              aria-label={`Reset ${label}`}
               style={{
                 background: "transparent",
                 border: "none",
                 color: "var(--color-muted)",
-                fontSize: "0.7rem",
+                fontSize: "1rem",
                 cursor: "pointer",
                 padding: 0,
                 lineHeight: 1,
+                minWidth: 28,
+                minHeight: 28,
               }}
             >
               ⟲
@@ -110,6 +116,7 @@ export function Slider({
         </div>
       </div>
       <input
+        id={id}
         type="range"
         min={min}
         max={max}

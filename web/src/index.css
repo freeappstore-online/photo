@@ -13,6 +13,8 @@
   --radius-btn: 0.75rem;
 }
 
+:root { color-scheme: light dark; }
+
 @media (prefers-color-scheme: dark) {
   :root {
     --color-paper: #0f0f0e;
@@ -28,6 +30,7 @@
 html, body, #root {
   margin: 0;
   height: 100%;
+  overscroll-behavior: none;
   font-family: var(--font-body);
   background: var(--color-paper);
   color: var(--color-ink);
@@ -91,14 +94,208 @@ button {
   font-family: var(--font-body);
 }
 
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
 }
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: var(--color-line);
-  border-radius: 3px;
+
+/* ---------- App shell: one page, never scrolls, fits every screen ---------- */
+.app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  background: var(--color-paper);
 }
-.scrollbar-thin::-webkit-scrollbar-track {
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: 3rem;
+  padding: env(safe-area-inset-top, 0px) 0.75rem 0;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+.app-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: clamp(16rem, 26vw, 21rem);
+  min-height: 0;
+  border-left: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+.side-panel .panel-scroll { flex: 1; }
+.panel-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+
+/* Header and dock buttons */
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-btn);
   background: transparent;
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
 }
+.tb-btn-text { padding-inline: 0.65rem; }
+.tb-btn[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+.tb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tb-btn:focus-visible,
+.dock-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .tb-btn { min-width: 2.75rem; min-height: 2.75rem; }
+}
+@media (hover: hover) {
+  .tb-btn:not([aria-pressed="true"]):not(:disabled):hover { background: var(--color-active, var(--color-line)); }
+}
+
+.dock {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  flex-shrink: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.62rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dock-btn[aria-pressed="true"] { color: var(--color-accent); }
+.dock-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 340px) { .dock-label { display: none; } }
+@media (max-height: 420px) { .dock-btn { min-height: 2.75rem; } .dock-label { display: none; } }
+
+/* Bottom sheet: slides up under the image */
+.sheet {
+  display: grid;
+  grid-template-rows: 0fr;
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-panel);
+  transition: grid-template-rows 0.25s ease;
+}
+.sheet[data-open="true"] { grid-template-rows: 1fr; }
+.sheet:not([data-open="true"]) { border-top-color: transparent; }
+.sheet-clip { min-height: 0; overflow: hidden; }
+.sheet-handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 0.5rem 0.25rem 0.75rem;
+  touch-action: none;
+}
+.sheet-grip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-line);
+  transform: translateX(-50%);
+}
+.sheet-title { flex: 1; margin: 0; font-size: 0.95rem; font-weight: 700; }
+
+/* Pop-up over the image on short screens */
+dialog.tool-modal {
+  inset-block: 0.5rem;
+  margin: auto 0.5rem auto auto;
+  width: min(24rem, calc(100vw - 1rem));
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-panel) 97%, transparent);
+  color: var(--color-ink);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+  overscroll-behavior: contain;
+  transition: opacity 0.15s ease;
+}
+dialog.tool-modal[open] { display: flex; flex-direction: column; }
+dialog.tool-modal[data-peek] { opacity: 0.15; }
+dialog.tool-modal::backdrop {
+  background: rgb(0 0 0 / 0.12);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.tool-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.5rem 0.5rem 0.25rem 0.75rem;
+}
+dialog.tool-modal .panel-scroll { flex: 1; }
+
+/* Adjust sliders use two columns when the panel is wide enough */
+.slider-grid { display: grid; grid-template-columns: 1fr; column-gap: 1.25rem; }
+@container (min-width: 28rem) { .slider-grid { grid-template-columns: 1fr 1fr; } }
+
+/* Sliders: easy to grab, and a vertical swipe still scrolls the panel */
+input[type="range"] { touch-action: pan-y; }
+@media (pointer: coarse) {
+  input[type="range"] { height: 6px; }
+  input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; }
+  input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; }
+}
+:focus-visible { outline-color: var(--color-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet, dialog.tool-modal { transition: none; }
+}
+
+/* The sheet and pop-up already show the tool name, so hide the panel's own heading there */
+:is(.sheet, .tool-modal) .panel-scroll section > div:first-child > h3 { display: none; }
+:is(.sheet, .tool-modal) .panel-scroll section { padding-top: 0.25rem; }
+:is(.sheet, .tool-modal) .panel-scroll section > div:first-child { justify-content: flex-end; }

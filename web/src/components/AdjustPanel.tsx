@@ -41,6 +41,7 @@ export function AdjustPanel({ adjustments, onChange }: Props) {
         </Btn>
       }
     >
+      <div className="slider-grid">
       {SPECS.map((spec) => (
         <Slider
           key={spec.key}
@@ -56,6 +57,7 @@ export function AdjustPanel({ adjustments, onChange }: Props) {
           }
         />
       ))}
+      </div>
     </Section>
   );
 }

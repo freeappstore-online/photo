@@ -60,15 +60,17 @@ export function Dropzone({ onLoad }: DropzoneProps) {
       }}
       className="flex flex-col items-center justify-center w-full h-full"
       style={{
-        padding: "2rem",
+        padding: "clamp(0.75rem, 4vw, 2rem)",
+        overflow: "auto",
       }}
     >
       <div
         className="flex flex-col items-center justify-center text-center cursor-pointer"
         onClick={() => inputRef.current?.click()}
         style={{
-          width: "min(90vw, 32rem)",
-          padding: "3rem 2rem",
+          width: "min(100%, 32rem)",
+          maxHeight: "100%",
+          padding: "clamp(1.25rem, 6vh, 3rem) clamp(1rem, 5vw, 2rem)",
           borderRadius: "var(--radius-card)",
           border: `2px dashed ${
             over ? "var(--color-accent)" : "var(--color-line)"

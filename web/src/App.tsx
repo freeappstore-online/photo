@@ -20,7 +20,7 @@ import {
 import { Shell } from "./components/Shell";
 import { Dropzone } from "./components/Dropzone";
 import { Editor } from "./components/Editor";
-import { Toolbar } from "./components/Toolbar";
+import { Dock, HeaderTools, HistoryButtons, TOOLS } from "./components/Toolbar";
 import { AdjustPanel } from "./components/AdjustPanel";
 import { PresetsPanel } from "./components/PresetsPanel";
 import { CropPanel } from "./components/CropPanel";
@@ -46,6 +46,7 @@ export function App() {
   const [history, setHistory] = useState<HistoryState>(emptyHistory());
   const [tool, setTool] = useState<Tool>("adjust");
   const [comparing, setComparing] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
 
   // Crop tool transient state
   const [crop, setCrop] = useState<CropRect | null>(null);
@@ -147,6 +148,7 @@ export function App() {
       };
       setHistory({ past: [], present: fresh, future: [] });
       setTool("adjust");
+      setPanelOpen(true);
       setCrop(null);
       setCropAspect(null);
       setSelectedLayerId(null);
@@ -284,30 +286,25 @@ export function App() {
 
   /* ---------------- sidebar contents ---------------- */
 
-  const sidebar = useMemo(() => {
+  const panel = useMemo(() => {
     if (!state) return null;
     switch (tool) {
       case "adjust":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <AdjustPanel
               adjustments={state.adjustments}
               onChange={setAdjustments}
             />
-          </div>
         );
       case "presets":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <PresetsPanel
               image={state.image}
               onApply={applyPresetAdjustments}
             />
-          </div>
         );
       case "crop":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <CropPanel
               crop={crop}
               setCrop={setCrop}
@@ -318,22 +315,18 @@ export function App() {
               onApply={() => void onCropApply()}
               onCancel={() => setCrop(null)}
             />
-          </div>
         );
       case "transform":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <TransformPanel
               image={state.image}
               onRotate={(d) => void onRotate(d)}
               onFlip={(a) => void onFlip(a)}
               onResize={(w, h) => void onResize(w, h)}
             />
-          </div>
         );
       case "text":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <TextPanel
               layers={state.layers}
               setLayers={setLayers}
@@ -341,11 +334,9 @@ export function App() {
               setSelectedId={setSelectedLayerId}
               imageWidth={state.image.width}
             />
-          </div>
         );
       case "draw":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <DrawPanel
               brushColor={brushColor}
               setBrushColor={setBrushColor}
@@ -357,11 +348,9 @@ export function App() {
                 commit({ ...state, layers: l });
               }}
             />
-          </div>
         );
       case "stickers":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <StickerPanel
               layers={state.layers}
               setLayers={setLayers}
@@ -369,17 +358,14 @@ export function App() {
               setSelectedId={setSelectedLayerId}
               imageWidth={state.image.width}
             />
-          </div>
         );
       case "export":
         return (
-          <div className="overflow-auto scrollbar-thin" style={{ flex: 1 }}>
             <ExportPanel
               onDownload={onDownload}
               onCopy={onCopy}
               onReplace={onReplace}
             />
-          </div>
         );
     }
   }, [
@@ -403,6 +389,23 @@ export function App() {
     onReplace,
   ]);
 
+  const onToolPress = useCallback(
+    (t: Tool) => {
+      if (t === tool) {
+        // Pressing the active tool again hides or shows its panel
+        setPanelOpen((o) => !o);
+        return;
+      }
+      setTool(t);
+      setPanelOpen(true);
+      // entering crop with no crop -> initialize one
+      if (t === "crop" && !crop) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
+      // leaving crop -> reset selection
+      if (t !== "crop") setCrop(null);
+    },
+    [tool, crop],
+  );
+
   if (!state) {
     return (
       <Shell>
@@ -413,16 +416,8 @@ export function App() {
 
   return (
     <Shell
-      toolbar={
-        <Toolbar
-          tool={tool}
-          setTool={(t) => {
-            setTool(t);
-            // entering crop with no crop -> initialize one
-            if (t === "crop" && !crop) setCrop({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
-            // leaving crop -> reset selection
-            if (t !== "crop") setCrop(null);
-          }}
+      headerActions={
+        <HistoryButtons
           canUndo={history.past.length > 0}
           canRedo={history.future.length > 0}
           onUndo={undo}
@@ -431,7 +426,12 @@ export function App() {
           onCompareUp={() => setComparing(false)}
         />
       }
-      sidebar={sidebar}
+      headerTools={<HeaderTools tool={tool} panelOpen={panelOpen} onPress={onToolPress} />}
+      dock={<Dock tool={tool} panelOpen={panelOpen} onPress={onToolPress} />}
+      panel={panel}
+      panelTitle={TOOLS.find((t) => t.key === tool)?.label ?? "Tool"}
+      panelOpen={panelOpen}
+      onPanelOpenChange={setPanelOpen}
     >
       <Editor
         image={state.image}
